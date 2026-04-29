@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a3a5c">
+  <title>ENT Engineering — Metal Weight & Quote Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --blue-dark:   #1a3a5c;
+      --blue-mid:    #185FA5;
+      --blue-light:  #E6F1FB;
+      --blue-border: #B5D4F4;
+      --text-primary:   #1a1a1a;
+      --text-secondary: #555;
+      --text-tertiary:  #999;
+      --bg-page:    #f2f4f7;
+      --bg-card:    #ffffff;
+      --bg-subtle:  #f7f9fc;
+      --border:     rgba(0,0,0,.10);
+      --border-mid: rgba(0,0,0,.14);
+      --radius-sm: 8px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --text-primary:   #f0f0f0;
+        --text-secondary: #aaa;
+        --text-tertiary:  #666;
+        --bg-page:    #0e1117;
+        --bg-card:    #1c2230;
+        --bg-subtle:  #161c28;
+        --border:     rgba(255,255,255,.08);
+        --border-mid: rgba(255,255,255,.13);
+        --blue-light: #152842;
+        --blue-border:#1e4b7a;
+      }
+    }
+
+    body {
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    .page { max-width: 540px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+
+    /* ── Brand ── */
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+    .logo { width: 46px; height: 46px; min-width: 46px; border-radius: var(--radius-md); background: var(--blue-dark); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #fff; letter-spacing: .5px; }
+    .brand-name { font-size: 18px; font-weight: 600; color: var(--text-primary); line-height: 1.2; }
+    .brand-sub  { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* ── Card ── */
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem; margin-bottom: .875rem; }
+    .sec-title { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .7px; margin-bottom: 10px; }
+
+    /* ── Material ── */
+    .mat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .mat-btn { background: var(--bg-card); border: 1.5px solid var(--border-mid); border-radius: var(--radius-md); padding: 11px 4px; text-align: center; cursor: pointer; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; transition: border-color .15s, background .15s; user-select: none; }
+    .mat-btn:active { opacity: .8; }
+    .mat-btn.active { border: 2px solid var(--blue-mid); background: var(--blue-light); }
+    .mat-btn .mn { font-size: 12px; font-weight: 600; color: var(--text-primary); line-height: 1.3; }
+    .mat-btn.active .mn { color: var(--blue-mid); }
+    .mat-btn .md { font-size: 10px; color: var(--text-secondary); }
+
+    /* ── Shape ── */
+    .shape-cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+    .cat-btn { background: var(--bg-card); border: 1.5px solid var(--border-mid); border-radius: var(--radius-md); padding: 10px 4px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-secondary); text-align: center; min-height: 44px; display: flex; align-items: center; justify-content: center; line-height: 1.2; user-select: none; transition: border-color .15s, background .15s; }
+    .cat-btn:active { opacity: .8; }
+    .cat-btn.active { border: 2px solid var(--blue-mid); color: var(--blue-mid); background: var(--blue-light); }
+
+    /* ── Dropdown ── */
+    .select-wrap { position: relative; margin-top: 8px; }
+    .select-wrap::after { content: ''; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--blue-mid); pointer-events: none; }
+    select.shape-sel {
+      width: 100%;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 13px 38px 13px 13px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--blue-mid);
+      background: var(--blue-light);
+      color: var(--blue-mid);
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 48px;
+      cursor: pointer;
+      outline: none;
+    }
+    select.shape-sel:focus { box-shadow: 0 0 0 3px rgba(24,95,165,.2); }
+
+    /* ── Shape preview ── */
+    .shape-preview { display: flex; align-items: center; gap: 10px; margin: 10px 0 2px; padding: 10px; background: var(--bg-subtle); border-radius: var(--radius-md); border: 1px solid var(--border); }
+    .shape-icon { width: 34px; height: 34px; min-width: 34px; }
+    .sp-name { font-size: 13px; font-weight: 600; color: var(--text-primary); line-height: 1.3; }
+    .sp-desc { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* ── Dim inputs ── */
+    .dim-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .dim-group label { font-size: 13px; color: var(--text-secondary); display: block; margin-bottom: 5px; font-weight: 500; }
+
+    /* ── Field ── */
+    .field { position: relative; display: flex; align-items: center; }
+    .field input {
+      width: 100%; padding: 13px 38px 13px 12px;
+      font-size: 16px; border-radius: var(--radius-md);
+      border: 1.5px solid var(--blue-border);
+      background: var(--blue-light);
+      color: var(--text-primary);
+      -webkit-appearance: none; appearance: none;
+      transition: border-color .15s, background .15s, box-shadow .15s;
+    }
+    .field input:focus { outline: none; border-color: var(--blue-mid); background: var(--bg-card); box-shadow: 0 0 0 3px rgba(24,95,165,.18); }
+    .field input::placeholder { color: var(--text-tertiary); }
+    .field .fu { position: absolute; right: 10px; font-size: 11px; color: var(--blue-mid); font-weight: 600; pointer-events: none; }
+
+    /* compact field for rate rows */
+    .rg .field input { font-size: 13px; padding: 11px 34px 11px 8px; }
+    .rg .field .fu { font-size: 10px; right: 6px; }
+
+    /* ── Quantity ── */
+    .qty-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .qty-row label { font-size: 14px; color: var(--text-secondary); flex: 1; font-weight: 500; }
+    .qty-ctrl { display: flex; align-items: center; gap: 8px; }
+    .qbtn { width: 40px; height: 40px; min-width: 40px; border-radius: 50%; border: 1.5px solid var(--border-mid); background: var(--bg-card); cursor: pointer; font-size: 22px; line-height: 1; color: var(--text-primary); display: flex; align-items: center; justify-content: center; transition: background .12s; }
+    .qbtn:active { background: var(--bg-subtle); }
+    .qval { font-size: 17px; font-weight: 600; min-width: 30px; text-align: center; color: var(--text-primary); }
+    .qty-inp { width: 68px; font-size: 16px; padding: 11px 8px; text-align: center; border-radius: var(--radius-md); border: 1.5px solid var(--blue-border); background: var(--blue-light); color: var(--text-primary); -webkit-appearance: none; appearance: none; }
+    .qty-inp:focus { outline: none; border-color: var(--blue-mid); background: var(--bg-card); box-shadow: 0 0 0 3px rgba(24,95,165,.18); }
+
+    /* ── Pricing rates ── */
+    .rate-block { margin-bottom: 12px; }
+    .rate-block-title { font-size: 11px; font-weight: 600; color: var(--blue-mid); margin-bottom: 7px; padding: 4px 9px; background: var(--blue-light); border-radius: var(--radius-sm); display: inline-block; }
+    .rg3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .rg label { font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 4px; font-weight: 500; }
+    .hr { height: 1px; background: var(--border); margin: 12px 0; }
+
+    /* ── Treatment toggles ── */
+    .treat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .tbtn { background: var(--bg-card); border: 1.5px solid var(--border-mid); border-radius: var(--radius-md); padding: 12px 10px; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 52px; transition: border-color .15s, background .15s; user-select: none; }
+    .tbtn:active { opacity: .8; }
+    .tbtn.active { border: 2px solid var(--blue-mid); background: var(--blue-light); }
+    .tcheck { width: 20px; height: 20px; min-width: 20px; border-radius: 5px; border: 1.5px solid var(--border-mid); display: flex; align-items: center; justify-content: center; transition: background .15s; }
+    .tbtn.active .tcheck { background: var(--blue-mid); border-color: var(--blue-mid); }
+    .ttick { display: none; }
+    .tbtn.active .ttick { display: block; }
+    .tn { font-size: 13px; font-weight: 600; color: var(--text-primary); line-height: 1.3; }
+
+    .treat-rates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .treat-rates .rg label { font-size: 12px; }
+    .treat-rates .field input { font-size: 14px; padding: 12px 42px 12px 10px; }
+    .treat-rates .field .fu { font-size: 11px; }
+
+    /* ── Hole drilling ── */
+    .hole-row { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: nowrap; }
+    .hole-row label { font-size: 13px; color: var(--text-secondary); white-space: nowrap; font-weight: 500; }
+    .hole-row .field { flex: 1; }
+    .hole-row .field input { width: 100%; font-size: 14px; padding: 11px 42px 11px 10px; }
+    .hole-row .x-sep { font-size: 14px; color: var(--text-secondary); flex-shrink: 0; font-weight: 500; }
+
+    /* ── Calculate button ── */
+    .calc-btn { width: 100%; padding: 16px; background: var(--blue-dark); color: #fff; border: none; border-radius: var(--radius-md); font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 10px; letter-spacing: .2px; transition: background .15s; }
+    .calc-btn:active { background: #0C447C; }
+
+    .reset-btn { width: 100%; padding: 14px; background: transparent; color: var(--text-secondary); border: 1.5px solid var(--border-mid); border-radius: var(--radius-md); font-size: 15px; cursor: pointer; margin-bottom: 10px; font-weight: 500; transition: background .15s; }
+    .reset-btn:active { background: var(--bg-subtle); }
+
+    .print-btn { width: 100%; padding: 14px; background: transparent; color: var(--blue-mid); border: 1.5px solid var(--blue-mid); border-radius: var(--radius-md); font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background .15s; }
+    .print-btn:active { background: var(--blue-light); }
+
+    /* ── Result ── */
+    .result-bg { background: var(--bg-subtle); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: 1rem; margin-bottom: .875rem; }
+    .w-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .w-card { background: var(--bg-card); border-radius: var(--radius-md); padding: 12px; border: 1px solid var(--border); }
+    .w-card-label { font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .4px; }
+    .w-card-val { font-size: 22px; font-weight: 600; color: var(--text-primary); line-height: 1.1; }
+    .w-card-unit { font-size: 13px; color: var(--text-secondary); margin-left: 2px; }
+
+    .ctbl { width: 100%; border-collapse: collapse; }
+    .ctbl td { padding: 8px 0; font-size: 14px; line-height: 1.4; border-bottom: 1px solid var(--border); }
+    .ctbl td:first-child { color: var(--text-secondary); padding-right: 8px; }
+    .ctbl td:last-child { text-align: right; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
+    .ctbl .trow td { font-size: 16px; padding-top: 12px; border-top: 2px solid var(--blue-mid); border-bottom: none; }
+    .ctbl .trow td:last-child { color: var(--blue-mid); }
+
+    .badge { display: inline-block; font-size: 10px; padding: 3px 8px; border-radius: var(--radius-sm); font-weight: 600; margin-left: 5px; background: #FAEEDA; color: #633806; }
+    .note { font-size: 12px; color: var(--text-tertiary); margin-top: 10px; line-height: 1.6; }
+
+    /* ── Footer ── */
+    .footer { text-align: center; font-size: 11px; color: var(--text-tertiary); margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <div class="brand">
+    <div class="logo">ENT</div>
+    <div>
+      <div class="brand-name">ENT Engineering</div>
+      <div class="brand-sub">Metal Weight &amp; Quote Calculator</div>
+    </div>
+  </div>
+
+  <!-- 1. Material -->
+  <div class="card">
+    <div class="sec-title">1. Material</div>
+    <div class="mat-grid">
+      <div class="mat-btn active" data-mat="mild" onclick="selMat(this)"><div class="mn">Mild Steel</div><div class="md">7.85 g/cm³</div></div>
+      <div class="mat-btn" data-mat="aluminum" onclick="selMat(this)"><div class="mn">Aluminum</div><div class="md">2.70 g/cm³</div></div>
+      <div class="mat-btn" data-mat="stainless" onclick="selMat(this)"><div class="mn">Stainless Steel</div><div class="md">8.00 g/cm³</div></div>
+    </div>
+  </div>
+
+  <!-- 2. Shape -->
+  <div class="card">
+    <div class="sec-title">2. Shape type</div>
+    <div class="shape-cats">
+      <div class="cat-btn active" data-cat="sheets" onclick="selCat(this)">Sheets</div>
+      <div class="cat-btn" data-cat="pipes" onclick="selCat(this)">Pipes</div>
+      <div class="cat-btn" data-cat="bars" onclick="selCat(this)">Bars</div>
+      <div class="cat-btn" data-cat="angles" onclick="selCat(this)">Angles</div>
+      <div class="cat-btn" data-cat="channels" onclick="selCat(this)">Channels</div>
+      <div class="cat-btn" data-cat="beams" onclick="selCat(this)">Beams</div>
+    </div>
+    <div class="select-wrap">
+      <select class="shape-sel" id="shapeSelect" onchange="selShape(this.value)"></select>
+    </div>
+    <div id="shapePreview" class="shape-preview"></div>
+    <div id="dimFields"></div>
+    <div class="qty-row">
+      <label>Quantity (pcs)</label>
+      <div class="qty-ctrl">
+        <button class="qbtn" onclick="chQty(-1)">−</button>
+        <span class="qval" id="qdisp">1</span>
+        <button class="qbtn" onclick="chQty(1)">+</button>
+      </div>
+      <input type="number" inputmode="numeric" id="qinp" value="1" min="1" class="qty-inp" oninput="syncQ(this.value)">
+    </div>
+  </div>
+
+  <!-- 3. Pricing rates -->
+  <div class="card">
+    <div class="sec-title">3. Pricing rates <span style="font-size:10px;color:var(--text-tertiary);text-transform:none;letter-spacing:0;font-weight:400">(all editable)</span></div>
+    <div class="rate-block">
+      <div class="rate-block-title">Material rates</div>
+      <div class="rg3">
+        <div class="rg"><label>Mild Steel</label><div class="field"><input type="number" inputmode="decimal" id="rMild" value="3" min="0" step="0.01"><span class="fu">RM/kg</span></div></div>
+        <div class="rg"><label>Aluminum</label><div class="field"><input type="number" inputmode="decimal" id="rAlum" value="15" min="0" step="0.01"><span class="fu">RM/kg</span></div></div>
+        <div class="rg"><label>Stainless</label><div class="field"><input type="number" inputmode="decimal" id="rSS" value="15" min="0" step="0.01"><span class="fu">RM/kg</span></div></div>
+      </div>
+    </div>
+    <div class="hr"></div>
+    <div class="rate-block">
+      <div class="rate-block-title">Labour rates</div>
+      <div class="rg3">
+        <div class="rg"><label>Mild Steel</label><div class="field"><input type="number" inputmode="decimal" id="lMild" value="2" min="0" step="0.01"><span class="fu">RM/kg</span></div></div>
+        <div class="rg"><label>Aluminum</label><div class="field"><input type="number" inputmode="decimal" id="lAlum" value="15" min="0" step="0.01"><span class="fu">RM/kg</span></div></div>
+        <div class="rg"><label>Stainless</label><div class="field"><input type="number" inputmode="decimal" id="lSS" value="15" min="0" step="0.01"><span class="fu">RM/kg</span></div></div>
+      </div>
+    </div>
+    <div class="hr"></div>
+    <div class="rate-block" style="margin-bottom:0">
+      <div class="rate-block-title">Service charge rates</div>
+      <div class="rg3">
+        <div class="rg"><label>Mild Steel</label><div class="field"><input type="number" inputmode="decimal" id="sMild" value="1" min="0" step="0.01"><span class="fu">RM/kg</span></div></div>
+        <div class="rg"><label>Aluminum</label><div class="field"><input type="number" inputmode="decimal" id="sAlum" value="5" min="0" step="0.01"><span class="fu">RM/kg</span></div></div>
+        <div class="rg"><label>Stainless</label><div class="field"><input type="number" inputmode="decimal" id="sSS" value="5" min="0" step="0.01"><span class="fu">RM/kg</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Optional services -->
+  <div class="card">
+    <div class="sec-title">4. Optional services</div>
+    <div class="treat-grid">
+      <div class="tbtn" data-t="powder" onclick="togT(this)">
+        <div class="tcheck"><svg class="ttick" width="12" height="12" viewBox="0 0 10 10"><polyline points="2,5 4.5,7.5 8,2.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="tn">Powder coat</div>
+      </div>
+      <div class="tbtn" data-t="galv" onclick="togT(this)">
+        <div class="tcheck"><svg class="ttick" width="12" height="12" viewBox="0 0 10 10"><polyline points="2,5 4.5,7.5 8,2.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="tn">Hot dip galvanized</div>
+      </div>
+    </div>
+    <div class="treat-rates">
+      <div class="rg"><label>Powder coat rate</label><div class="field"><input type="number" inputmode="decimal" id="tPowder" value="3" min="0" step="0.01"><span class="fu">RM/kg</span></div></div>
+      <div class="rg"><label>Galvanized rate</label><div class="field"><input type="number" inputmode="decimal" id="tGalv" value="3" min="0" step="0.01"><span class="fu">RM/kg</span></div></div>
+    </div>
+    <div class="hole-row">
+      <label>Hole drilling</label>
+      <div class="field"><input type="number" inputmode="numeric" id="holeCount" min="0" step="1" placeholder="0"><span class="fu">holes</span></div>
+      <span class="x-sep">×</span>
+      <div class="field"><input type="number" inputmode="decimal" id="holeRate" value="1" min="0" step="0.01"><span class="fu">RM/hole</span></div>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="doCalc()">Calculate &amp; estimate quote</button>
+
+  <!-- Result -->
+  <div id="resultBox" style="display:none">
+    <div class="result-bg">
+      <div class="sec-title" style="margin-bottom:10px">Weight summary</div>
+      <div class="w-cards">
+        <div class="w-card"><div class="w-card-label">Single piece</div><span class="w-card-val" id="rSingle">—</span><span class="w-card-unit">kg</span></div>
+        <div class="w-card"><div class="w-card-label">Total (<span id="rQty">1</span> pcs)</div><span class="w-card-val" id="rTotal">—</span><span class="w-card-unit">kg</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec-title">Quote estimate <span class="badge">Estimation</span></div>
+      <table class="ctbl"><tbody id="costRows"></tbody><tr class="trow"><td>Total estimate</td><td id="totalCost">—</td></tr></table>
+      <p class="note">Rates are estimates only. Final pricing subject to ENT Engineering confirmation.</p>
+    </div>
+    <button class="reset-btn" onclick="doReset()">Clear &amp; recalculate</button>
+    <button class="print-btn" onclick="doPrint()">
+      <svg width="16" height="16" viewBox="0 0 15 15" fill="none"><rect x="3" y="1" width="9" height="5" rx="1" stroke="#185FA5" stroke-width="1.2"/><rect x="1" y="5" width="13" height="7" rx="1" stroke="#185FA5" stroke-width="1.2"/><rect x="3" y="9" width="9" height="5" rx="1" stroke="#185FA5" stroke-width="1.2"/><circle cx="11.5" cy="8" r="1" fill="#185FA5"/></svg>
+      Print / Export quote
+    </button>
+  </div>
+
+  <div class="footer">ENT Engineering &copy; <span id="yr"></span> &nbsp;·&nbsp; Metal Weight &amp; Quote Calculator</div>
+</div>
+
+<script>
+const PI = Math.PI;
+const DENSITY  = { mild:7.85, aluminum:2.70, stainless:8.00 };
+const MAT_LBL  = { mild:'Mild Steel', aluminum:'Aluminum', stainless:'Stainless Steel' };
+const T_LBL    = { powder:'Powder coat', galv:'Hot dip galvanized' };
+const T_ID     = { powder:'tPowder', galv:'tGalv' };
+
+const ICONS = {
+  rect:          `<rect x="2" y="9" width="28" height="15" fill="none" stroke="#185FA5" stroke-width="2"/>`,
+  circle_hollow: `<circle cx="16" cy="16" r="12" fill="none" stroke="#185FA5" stroke-width="2"/><circle cx="16" cy="16" r="7" fill="none" stroke="#185FA5" stroke-width="1" stroke-dasharray="3 2"/>`,
+  circle_solid:  `<circle cx="16" cy="16" r="12" fill="#B5D4F4" stroke="#185FA5" stroke-width="2"/>`,
+  square_hollow: `<rect x="4" y="4" width="24" height="24" fill="none" stroke="#185FA5" stroke-width="2"/><rect x="9" y="9" width="14" height="14" fill="none" stroke="#185FA5" stroke-width="1" stroke-dasharray="3 2"/>`,
+  square_solid:  `<rect x="4" y="4" width="24" height="24" fill="#B5D4F4" stroke="#185FA5" stroke-width="2"/>`,
+  rect_hollow:   `<rect x="2" y="7" width="28" height="18" fill="none" stroke="#185FA5" stroke-width="2"/><rect x="6" y="11" width="20" height="10" fill="none" stroke="#185FA5" stroke-width="1" stroke-dasharray="3 2"/>`,
+  flat:          `<rect x="2" y="11" width="28" height="10" fill="#B5D4F4" stroke="#185FA5" stroke-width="2"/>`,
+  angle_eq:      `<polyline points="5,27 5,5 27,5" fill="none" stroke="#185FA5" stroke-width="3" stroke-linecap="round"/>`,
+  angle_uneq:    `<polyline points="4,28 4,5 28,5" fill="none" stroke="#185FA5" stroke-width="3" stroke-linecap="round"/>`,
+  channel:       `<polyline points="25,4 6,4 6,28 25,28" fill="none" stroke="#185FA5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+  beam:          `<line x1="3" y1="5" x2="29" y2="5" stroke="#185FA5" stroke-width="3" stroke-linecap="round"/><line x1="16" y1="5" x2="16" y2="27" stroke="#185FA5" stroke-width="2"/><line x1="3" y1="27" x2="29" y2="27" stroke="#185FA5" stroke-width="3" stroke-linecap="round"/>`
+};
+
+const SHAPES = {
+  sheets: [
+    { id:'sheet', name:'Steel sheet / plate', desc:'T × W × L', icon:'rect',
+      dims:[{id:'t',label:'Thickness',unit:'mm'},{id:'w',label:'Width',unit:'mm'},{id:'l',label:'Length',unit:'mm'}],
+      calc: d => (d.t/10)*(d.w/10)*(d.l/10) }
+  ],
+  pipes: [
+    { id:'pipe_circ', name:'Seamless pipe — circular', desc:'OD, wall, L', icon:'circle_hollow',
+      dims:[{id:'od',label:'Outer dia.',unit:'mm'},{id:'wt',label:'Wall thick.',unit:'mm'},{id:'l',label:'Length',unit:'mm'}],
+      calc: d => { const ri=(d.od/2-d.wt)/10, ro=d.od/2/10; return PI*(ro*ro-ri*ri)*(d.l/10); } },
+    { id:'hss_circ', name:'HSS circular (CHS)', desc:'OD, wall, L', icon:'circle_hollow',
+      dims:[{id:'od',label:'Outer dia.',unit:'mm'},{id:'wt',label:'Wall thick.',unit:'mm'},{id:'l',label:'Length',unit:'mm'}],
+      calc: d => { const ri=(d.od/2-d.wt)/10, ro=d.od/2/10; return PI*(ro*ro-ri*ri)*(d.l/10); } },
+    { id:'hss_sq', name:'HSS square (SHS)', desc:'Side, wall, L', icon:'square_hollow',
+      dims:[{id:'a',label:'Side',unit:'mm'},{id:'wt',label:'Wall thick.',unit:'mm'},{id:'l',label:'Length',unit:'mm'}],
+      calc: d => { const ao=d.a/10, ai=(d.a-2*d.wt)/10; return (ao*ao-ai*ai)*(d.l/10); } },
+    { id:'hss_rect', name:'HSS rectangular (RHS)', desc:'H, W, wall, L', icon:'rect_hollow',
+      dims:[{id:'h',label:'Height',unit:'mm'},{id:'w',label:'Width',unit:'mm'},{id:'wt',label:'Wall thick.',unit:'mm'},{id:'l',label:'Length',unit:'mm'}],
+      calc: d => { const ho=d.h/10,wo=d.w/10,hi=(d.h-2*d.wt)/10,wi=(d.w-2*d.wt)/10; return (ho*wo-hi*wi)*(d.l/10); } }
+  ],
+  bars: [
+    { id:'bar_round', name:'Round bar', desc:'Diameter, L', icon:'circle_solid',
+      dims:[{id:'d',label:'Diameter',unit:'mm'},{id:'l',label:'Length',unit:'mm'}],
+      calc: d => { const r=d.d/2/10; return PI*r*r*(d.l/10); } },
+    { id:'bar_sq', name:'Square bar', desc:'Side, L', icon:'square_solid',
+      dims:[{id:'a',label:'Side',unit:'mm'},{id:'l',label:'Length',unit:'mm'}],
+      calc: d => (d.a/10)*(d.a/10)*(d.l/10) },
+    { id:'flat_bar', name:'Flat bar', desc:'W, T, L', icon:'flat',
+      dims:[{id:'w',label:'Width',unit:'mm'},{id:'t',label:'Thickness',unit:'mm'},{id:'l',label:'Length',unit:'mm'}],
+      calc: d => (d.w/10)*(d.t/10)*(d.l/10) }
+  ],
+  angles: [
+    { id:'eq_angle', name:'Equal angle', desc:'Leg, T, L', icon:'angle_eq',
+      dims:[{id:'a',label:'Leg (both)',unit:'mm'},{id:'t',label:'Thickness',unit:'mm'},{id:'l',label:'Length',unit:'mm'}],
+      calc: d => { const a=d.a/10,t=d.t/10,L=d.l/10; return (2*a*t-t*t)*L; } },
+    { id:'uneq_angle', name:'Unequal angle', desc:'Leg A, B, T, L', icon:'angle_uneq',
+      dims:[{id:'a',label:'Leg A',unit:'mm'},{id:'b',label:'Leg B',unit:'mm'},{id:'t',label:'Thickness',unit:'mm'},{id:'l',label:'Length',unit:'mm'}],
+      calc: d => { const a=d.a/10,b=d.b/10,t=d.t/10,L=d.l/10; return (a*t+b*t-t*t)*L; } }
+  ],
+  channels: [
+    { id:'ch_gost', name:'Channel — GOST', desc:'H, B, web, flange, L', icon:'channel',
+      dims:[{id:'h',label:'Height H',unit:'mm'},{id:'b',label:'Flange B',unit:'mm'},{id:'tw',label:'Web tw',unit:'mm'},{id:'tf',label:'Flange tf',unit:'mm'},{id:'l',label:'Length',unit:'mm'}],
+      calc: d => { const h=d.h/10,b=d.b/10,tw=d.tw/10,tf=d.tf/10,L=d.l/10; return (h*tw+2*b*tf-2*tw*tf)*L; } },
+    { id:'ch_upn', name:'Channel — UPN', desc:'H, B, web, flange, L', icon:'channel',
+      dims:[{id:'h',label:'Height H',unit:'mm'},{id:'b',label:'Flange B',unit:'mm'},{id:'tw',label:'Web tw',unit:'mm'},{id:'tf',label:'Flange tf',unit:'mm'},{id:'l',label:'Length',unit:'mm'}],
+      calc: d => { const h=d.h/10,b=d.b/10,tw=d.tw/10,tf=d.tf/10,L=d.l/10; return (h*tw+2*b*tf-2*tw*tf)*L; } }
+  ],
+  beams: [
+    { id:'ipn',  name:'Beam — IPN',      desc:'H, B, web, flange, L', icon:'beam', dims:[{id:'h',label:'Height H',unit:'mm'},{id:'b',label:'Flange B',unit:'mm'},{id:'tw',label:'Web tw',unit:'mm'},{id:'tf',label:'Flange tf',unit:'mm'},{id:'l',label:'Length',unit:'mm'}], calc: d => { const h=d.h/10,b=d.b/10,tw=d.tw/10,tf=d.tf/10,L=d.l/10; return (h*tw+2*b*tf-2*tw*tf)*L; } },
+    { id:'ipe',  name:'Beam — IPE',      desc:'H, B, web, flange, L', icon:'beam', dims:[{id:'h',label:'Height H',unit:'mm'},{id:'b',label:'Flange B',unit:'mm'},{id:'tw',label:'Web tw',unit:'mm'},{id:'tf',label:'Flange tf',unit:'mm'},{id:'l',label:'Length',unit:'mm'}], calc: d => { const h=d.h/10,b=d.b/10,tw=d.tw/10,tf=d.tf/10,L=d.l/10; return (h*tw+2*b*tf-2*tw*tf)*L; } },
+    { id:'hea',  name:'Beam — HEA (IPBL)', desc:'H, B, web, flange, L', icon:'beam', dims:[{id:'h',label:'Height H',unit:'mm'},{id:'b',label:'Flange B',unit:'mm'},{id:'tw',label:'Web tw',unit:'mm'},{id:'tf',label:'Flange tf',unit:'mm'},{id:'l',label:'Length',unit:'mm'}], calc: d => { const h=d.h/10,b=d.b/10,tw=d.tw/10,tf=d.tf/10,L=d.l/10; return (h*tw+2*b*tf-2*tw*tf)*L; } },
+    { id:'heb',  name:'Beam — HEB (IPB)',  desc:'H, B, web, flange, L', icon:'beam', dims:[{id:'h',label:'Height H',unit:'mm'},{id:'b',label:'Flange B',unit:'mm'},{id:'tw',label:'Web tw',unit:'mm'},{id:'tf',label:'Flange tf',unit:'mm'},{id:'l',label:'Length',unit:'mm'}], calc: d => { const h=d.h/10,b=d.b/10,tw=d.tw/10,tf=d.tf/10,L=d.l/10; return (h*tw+2*b*tf-2*tw*tf)*L; } }
+  ]
+};
+
+let curMat='mild', curCat='sheets', curShape=SHAPES.sheets[0], qty=1, lastResult=null;
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+function selMat(el) { document.querySelectorAll('.mat-btn').forEach(b=>b.classList.remove('active')); el.classList.add('active'); curMat=el.dataset.mat; }
+function selCat(el) {
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); curCat=el.dataset.cat;
+  buildShapeSelect(curCat); curShape=SHAPES[curCat][0]; buildDims(curShape); buildPreview(curShape);
+}
+function buildShapeSelect(cat) {
+  const sel=document.getElementById('shapeSelect'); sel.innerHTML='';
+  SHAPES[cat].forEach(s=>{ const o=document.createElement('option'); o.value=s.id; o.textContent=s.name; sel.appendChild(o); });
+}
+function selShape(id) { curShape=Object.values(SHAPES).flat().find(s=>s.id===id); buildDims(curShape); buildPreview(curShape); }
+function buildPreview(s) {
+  document.getElementById('shapePreview').innerHTML=`<svg class="shape-icon" viewBox="0 0 32 32">${ICONS[s.icon]||ICONS.rect}</svg><div><div class="sp-name">${s.name}</div><div class="sp-desc">${s.desc}</div></div>`;
+}
+function buildDims(s) {
+  let h='<div class="dim-grid">';
+  s.dims.forEach(d => { h+=`<div class="dim-group"><label>${d.label}</label><div class="field"><input type="number" inputmode="decimal" id="d_${d.id}" min="0" step="0.1" placeholder="0"><span class="fu">${d.unit}</span></div></div>`; });
+  h+='</div>'; document.getElementById('dimFields').innerHTML=h;
+}
+function togT(el) {
+  document.querySelectorAll('.tbtn').forEach(b=>{ if(b!==el) b.classList.remove('active'); });
+  el.classList.toggle('active');
+}
+function chQty(d) { qty=Math.max(1,qty+d); document.getElementById('qdisp').textContent=qty; document.getElementById('qinp').value=qty; }
+function syncQ(v) { qty=Math.max(1,parseInt(v)||1); document.getElementById('qdisp').textContent=qty; }
+function gv(id) { return parseFloat(document.getElementById(id).value)||0; }
+function fmtRM(n) { return 'RM '+n.toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtKg(n) { return n.toFixed(3); }
+
+function doCalc() {
+  const dims={}; let valid=true;
+  curShape.dims.forEach(d=>{ const v=parseFloat(document.getElementById('d_'+d.id).value); if(!v||v<=0) valid=false; else dims[d.id]=v; });
+  if(!valid) { alert('Please fill in all dimension fields.'); return; }
+  const matMap={mild:'rMild',aluminum:'rAlum',stainless:'rSS'};
+  const labMap={mild:'lMild',aluminum:'lAlum',stainless:'lSS'};
+  const svcMap={mild:'sMild',aluminum:'sAlum',stainless:'sSS'};
+  const volCm3=curShape.calc(dims);
+  const singleKg=volCm3*DENSITY[curMat]/1000;
+  const totalKg=singleKg*qty;
+  const matRate=gv(matMap[curMat]), labRate=gv(labMap[curMat]), svcRate=gv(svcMap[curMat]);
+  const matCost=totalKg*matRate, labCost=totalKg*labRate, svcCost=totalKg*svcRate;
+  let rows=`<tr><td>Material (RM ${matRate.toFixed(2)}/kg)</td><td>${fmtRM(matCost)}</td></tr>
+<tr><td>Labour (RM ${labRate.toFixed(2)}/kg)</td><td>${fmtRM(labCost)}</td></tr>
+<tr><td>Service charge (RM ${svcRate.toFixed(2)}/kg)</td><td>${fmtRM(svcCost)}</td></tr>`;
+  let treatTotal=0, treatLines=[];
+  document.querySelectorAll('.tbtn.active').forEach(b=>{
+    const rate=gv(T_ID[b.dataset.t]), cost=totalKg*rate; treatTotal+=cost;
+    rows+=`<tr><td>${T_LBL[b.dataset.t]} (RM ${rate.toFixed(2)}/kg)</td><td>${fmtRM(cost)}</td></tr>`;
+    treatLines.push({name:T_LBL[b.dataset.t],rate,cost});
+  });
+  const holes=parseInt(document.getElementById('holeCount').value)||0;
+  const holeRate=gv('holeRate'), holeCost=holes*holeRate;
+  if(holes>0) rows+=`<tr><td>Hole drilling (${holes} × RM ${holeRate.toFixed(2)})</td><td>${fmtRM(holeCost)}</td></tr>`;
+  const total=matCost+labCost+svcCost+treatTotal+holeCost;
+  document.getElementById('rSingle').textContent=fmtKg(singleKg);
+  document.getElementById('rTotal').textContent=fmtKg(totalKg);
+  document.getElementById('rQty').textContent=qty;
+  document.getElementById('costRows').innerHTML=rows;
+  document.getElementById('totalCost').textContent=fmtRM(total);
+  document.getElementById('resultBox').style.display='block';
+  document.getElementById('resultBox').scrollIntoView({behavior:'smooth',block:'nearest'});
+  const dimSummary=curShape.dims.map(d=>`${d.label}: ${dims[d.id]} mm`).join(' | ');
+  lastResult={mat:MAT_LBL[curMat],shape:curShape.name,dimSummary,qty,singleKg,totalKg,matRate,labRate,svcRate,matCost,labCost,svcCost,treatLines,holes,holeRate,holeCost,total};
+}
+
+function doReset() {
+  document.querySelectorAll('#dimFields input').forEach(i=>i.value='');
+  document.getElementById('holeCount').value='';
+  document.getElementById('qinp').value=1; qty=1;
+  document.getElementById('qdisp').textContent=1;
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('resultBox').style.display='none';
+  lastResult=null;
+}
+
+function doPrint() {
+  if(!lastResult){ alert('Please calculate a quote first.'); return; }
+  const r=lastResult;
+  const now=new Date();
+  const dateStr=now.toLocaleDateString('en-MY',{day:'2-digit',month:'long',year:'numeric'});
+  const refNo='ENT-'+now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
+  let treatRows=r.treatLines.map(t=>`<tr><td>${t.name} (RM ${t.rate.toFixed(2)}/kg)</td><td>${fmtRM(t.cost)}</td></tr>`).join('');
+  let holeRow=r.holes>0?`<tr><td>Hole drilling (${r.holes} × RM ${r.holeRate.toFixed(2)})</td><td>${fmtRM(r.holeCost)}</td></tr>`:'';
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ENT Quote ${refNo}</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;font-size:13px;color:#222;background:#fff;padding:28px 24px}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px;padding-bottom:16px;border-bottom:2px solid #1a3a5c;flex-wrap:wrap;gap:12px}
+.logo-row{display:flex;align-items:center;gap:12px}.logo-sq{width:44px;height:44px;background:#1a3a5c;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
+.co-name{font-size:18px;font-weight:700;color:#1a3a5c}.co-sub{font-size:11px;color:#666;margin-top:2px}
+.q-meta{text-align:right}.q-title{font-size:20px;font-weight:700;color:#1a3a5c}.q-ref{font-size:11px;color:#666;margin-top:2px}
+.sec{margin-bottom:20px}.sec-t{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#1a3a5c;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid #dde}
+table{width:100%;border-collapse:collapse}.spec td{padding:5px 0;font-size:12px;border-bottom:.5px solid #eee}.spec td:first-child{color:#555;width:38%}
+.cost td{padding:7px 0;font-size:13px;border-bottom:.5px solid #eee}.cost td:last-child{text-align:right;font-weight:600}
+.cost .tr td{font-size:15px;font-weight:700;color:#1a3a5c;border-top:2px solid #1a3a5c;border-bottom:none;padding-top:10px}
+.wcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.wcard{background:#f0f6ff;border-radius:6px;padding:10px 14px}.wcard-l{font-size:10px;color:#555;text-transform:uppercase;letter-spacing:.5px}
+.wcard-v{font-size:20px;font-weight:700;color:#1a3a5c;margin-top:2px}
+.disc{background:#fffbf0;border:1px solid #f5d58a;border-radius:4px;padding:10px 12px;font-size:11px;color:#7a5a00;margin-top:18px}
+.foot{margin-top:28px;padding-top:12px;border-top:1px solid #dde;font-size:10px;color:#888;text-align:center}
+@media print{body{padding:16px}}</style></head><body>
+<div class="hdr"><div class="logo-row"><div class="logo-sq">ENT</div><div><div class="co-name">ENT Engineering</div><div class="co-sub">Sheet Metal Fabrication &amp; Supply</div></div></div>
+<div class="q-meta"><div class="q-title">Quotation</div><div class="q-ref">Ref: ${refNo}</div><div class="q-ref">Date: ${dateStr}</div></div></div>
+<div class="sec"><div class="sec-t">Material &amp; specifications</div><table class="spec">
+<tr><td>Material</td><td>${r.mat}</td></tr><tr><td>Shape / profile</td><td>${r.shape}</td></tr>
+<tr><td>Dimensions</td><td>${r.dimSummary}</td></tr><tr><td>Quantity</td><td>${r.qty} pcs</td></tr></table></div>
+<div class="sec"><div class="sec-t">Weight summary</div><div class="wcards">
+<div class="wcard"><div class="wcard-l">Single piece</div><div class="wcard-v">${fmtKg(r.singleKg)} kg</div></div>
+<div class="wcard"><div class="wcard-l">Total (${r.qty} pcs)</div><div class="wcard-v">${fmtKg(r.totalKg)} kg</div></div></div></div>
+<div class="sec"><div class="sec-t">Cost breakdown</div><table class="cost">
+<tr><td>Material cost (RM ${r.matRate.toFixed(2)}/kg)</td><td>${fmtRM(r.matCost)}</td></tr>
+<tr><td>Labour fee (RM ${r.labRate.toFixed(2)}/kg)</td><td>${fmtRM(r.labCost)}</td></tr>
+<tr><td>Service charge (RM ${r.svcRate.toFixed(2)}/kg)</td><td>${fmtRM(r.svcCost)}</td></tr>
+${treatRows}${holeRow}<tr class="tr"><td>Total estimated quote</td><td>${fmtRM(r.total)}</td></tr></table></div>
+<div class="disc">This quotation is an estimation only. Final pricing is subject to ENT Engineering confirmation.</div>
+<div class="foot">ENT Engineering &nbsp;·&nbsp; Sheet Metal Fabrication &amp; Supply &nbsp;·&nbsp; ${dateStr}</div>
+</body></html>`;
+  const win=window.open('','_blank','width=780,height=900');
+  if(win){ win.document.write(html); win.document.close(); win.onload=()=>win.print(); }
+  else alert('Pop-up blocked. Please allow pop-ups to print.');
+}
+
+// Init
+buildShapeSelect('sheets');
+buildDims(SHAPES.sheets[0]);
+buildPreview(SHAPES.sheets[0]);
+</script>
+</body>
+</html>
